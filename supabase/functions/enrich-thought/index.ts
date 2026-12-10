@@ -42,6 +42,12 @@ Respond with JSON only, no other text.`,
       if (jsonMatch) enrichment = JSON.parse(jsonMatch[0]);
     } catch (_) {}
 
+    // Weekly digests keep the "digest" category so the dashboard, agents page
+    // and weekly-digest can find them (the LLM's category list has no digest).
+    if (thought.content.startsWith("📊 WEEKLY BRAIN DIGEST")) {
+      enrichment.category = "digest";
+    }
+
     // Update the thought with enrichment data
     await fetch(`${SUPABASE_URL}/rest/v1/thoughts?id=eq.${thought.id}`, {
       method: "PATCH",

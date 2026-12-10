@@ -6,6 +6,7 @@
   <title>My Open Brain</title>
   <link rel="manifest" href="/manifest.json">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="auth.js"></script>
   <script>
     const SUPABASE_URL = "https://yqjsfeboqsotrgknyzkb.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxanNmZWJvcXNvdHJna255emtiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzNTI4OTIsImV4cCI6MjA5NzkyODg5Mn0.G9xlPmiHivtf4Pss0Ja0m2YnT2qHh__9izkv0EXC_B8";
@@ -162,6 +163,7 @@
     }
     try {
       db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      await requireLogin(db);
       const { error } = await db.from('thoughts').select('id').limit(1);
       if (error) throw error;
       setStatus(true);

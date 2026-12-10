@@ -17,6 +17,20 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  // The anon key is public (it sits in config.js on GitHub), so it must not be
+  // able to spend the Anthropic credit. The gateway has already verified the
+  // JWT signature (verify_jwt is on); here we only allow a signed-in user or
+  // the service role used by the other edge functions.
+  const auth = req.headers.get("authorization") || "";
+  const isServer = auth === `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`;
+  const role = jwtRole(auth);
+  if (!isServer && role !== "authenticated" && role !== "service_role") {
+    return new Response(JSON.stringify({ error: "Sign in required" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const { prompt, systemPrompt, maxTokens } = await req.json();
 
@@ -54,3 +68,14 @@ serve(async (req) => {
     });
   }
 });
+
+function jwtRole(authHeader: string): string | null {
+  try {
+    const payload = authHeader.replace(/^Bearer\s+/i, "").split(".")[1];
+    const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    return JSON.parse(json).role ?? null;
+  } catch {
+    return null;
+  }
+}

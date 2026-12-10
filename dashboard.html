@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Brain Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="auth.js"></script>
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -130,7 +131,7 @@ function addMsg(role, text) {
 async function callLLM(userMessage, systemPrompt) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/call-llm`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_ANON_KEY}` },
+    headers: { "Content-Type": "application/json", "Authorization": await authHeader(db) },
     body: JSON.stringify({ prompt: userMessage, systemPrompt: systemPrompt || "You are a helpful personal AI assistant with access to the user's knowledge base. Be concise and practical.", maxTokens: 1024 }),
   });
   const data = await res.json();
@@ -178,7 +179,7 @@ async function runHomework() {
     document.getElementById("typing").textContent = "Reading your GCU page and generating outline...";
     const res = await fetch(`${SUPABASE_URL}/functions/v1/call-llm`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_ANON_KEY}` },
+      headers: { "Content-Type": "application/json", "Authorization": await authHeader(db) },
       body: JSON.stringify({
         systemPrompt: "You are an expert academic writing assistant. Help students understand discussion questions and create strong outlines. Always end with: ✏️ Write this in your own words and submit it yourself.",
         prompt: `Discussion question from GCU:\n\n${question}\n\nProvide:\n1. WHAT THIS IS ASKING (plain English)\n2. KEY POINTS TO HIT (3-5 bullets)\n3. SUGGESTED OUTLINE (intro, body, conclusion)\n4. WRITING TIPS`,
@@ -263,7 +264,7 @@ async function runHomeworkWithQuestion(question) {
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/call-llm`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_ANON_KEY}` },
+    headers: { "Content-Type": "application/json", "Authorization": await authHeader(db) },
     body: JSON.stringify({
       systemPrompt: "You are an expert academic writing assistant. Help students understand discussion questions and create strong outlines. Always end with: ✏️ Write this in your own words and submit it yourself.",
       prompt: `Discussion question:\n\n${question}${context}\n\nProvide:\n1. WHAT THIS IS ASKING (plain English)\n2. KEY POINTS TO HIT (3-5 bullets)\n3. SUGGESTED OUTLINE (intro, body, conclusion)\n4. WRITING TIPS`,
@@ -276,8 +277,10 @@ async function runHomeworkWithQuestion(question) {
 }
 
 // ── Init ──────────────────────────────────────────────────────
-loadGraph();
-checkURLForHomework();
+requireLogin(db).then(() => {
+  loadGraph();
+  checkURLForHomework();
+});
 </script>
 </body>
 </html>
