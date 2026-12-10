@@ -52,16 +52,13 @@ document.getElementById("hw-btn").addEventListener("click", async () => {
   document.getElementById("question-preview").textContent = question.slice(0, 200) + "...";
   document.getElementById("status").textContent = "✅ Found it! Opening dashboard...";
 
-  // Open dashboard with question pre-filled
-  const dashboardUrl = chrome.runtime.getURL("") + "../../dashboard.html";
   const encoded = encodeURIComponent(question);
-  chrome.tabs.create({ url: `https://yqjsfeboqsotrgknyzkb.supabase.co/functions/v1/open-brain-mcp` });
 
   // Store question for dashboard to pick up
   await chrome.storage.local.set({ pendingHomework: question });
 
-  // Open the live dashboard
-  chrome.tabs.create({ url: "https://calebfisher43.github.io/open-brain-student/dashboard.html?hw=" + encoded });
+  // Open the live dashboard on Vercel (GitHub Pages is not enabled for this repo)
+  chrome.tabs.create({ url: "https://open-brain-student-eta.vercel.app/dashboard.html?hw=" + encoded });
 });
 </script>
 </body>
