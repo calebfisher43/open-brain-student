@@ -3,6 +3,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 const SUPABASE_URL = Deno.env.get("MY_SUPABASE_URL")!;
 const SUPABASE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// Only this Telegram chat may use the bot. Until it is set, the bot answers
+// nobody and tells each sender their own chat ID so the owner can set it.
+const OWNER_CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID") || "";
 
 async function sendMessage(chatId: number, text: string) {
   await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
@@ -60,6 +63,13 @@ serve(async (req) => {
 
     const chatId = message.chat.id;
     const text = message.text || "";
+
+    if (String(chatId) !== OWNER_CHAT_ID) {
+      await sendMessage(chatId, OWNER_CHAT_ID
+        ? "🔒 This bot is private."
+        : `🔒 This bot is private. Your chat ID is ${chatId}.`);
+      return new Response("ok", { status: 200 });
+    }
 
     if (text.startsWith("/search ") || text.startsWith("? ")) {
       const query = text.replace(/^\/search |^\? /, "");
